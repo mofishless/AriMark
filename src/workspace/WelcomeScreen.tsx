@@ -26,9 +26,7 @@ export function WelcomeScreen({
   return (
     <div className="pane-empty">
       <div className="welcome">
-        <div className="welcome-logo" aria-hidden="true">
-          A
-        </div>
+        <img className="welcome-logo" src="/logo.png" alt="" width={96} height={96} />
         <h1 className="welcome-title">AriMark</h1>
         <p className="welcome-subtitle">轻量的 Markdown 阅读器与编辑器</p>
 

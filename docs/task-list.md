@@ -39,7 +39,7 @@
 - [x] Windows 上的 Rust 格式、Clippy 与测试
 - [x] Windows 实机冒烟：开发窗口的原生对话框及隔离 Release 窗口的读写、图片与关闭确认
 - [x] Windows Release 可执行文件、Windows 与 macOS GitHub Actions 构建配置、README
-- [ ] 完成本机 NSIS 打包（官方工具下载超时）
+- [x] 完成本机 NSIS 打包
 - [ ] 在 macOS 实际运行构建流程并验收 WKWebView、原生对话框与文件监听
 
 资源授权和文件权限的已知边界见 [README 安全说明](../README.md#安全说明)。

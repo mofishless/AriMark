@@ -100,6 +100,14 @@ export async function createTauriBridge(): Promise<PlatformBridge> {
       });
     },
 
+    onSystemOpen: async (handler) => {
+      const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+      return getCurrentWebview().listen("system-open", handler);
+    },
+
+    takeSystemOpenPath: () =>
+      invokeChecked("take_system_open_path", {}, z.string().min(1).nullable()),
+
     pickDocument: async () => {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({

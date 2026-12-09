@@ -185,8 +185,9 @@ export function createDocumentStore() {
 
     /**
      * 保存被磁盘拒绝（documentChanged）后立即读取一次磁盘，
-     * 让冲突横幅展示的内容与实际阻止写入的版本一致。
-     * 之后的文件监听事件仍走常规的防抖检查。
+     * 让冲突横幅展示的内容与实际阻止写入的版本一致；
+     * 「保留我的修改」采纳的正是这次读到的版本。
+     * 读取失败时沿用常规检查的重试与归类，避免冲突版本长期缺失。
      */
     async function recheckAfterConflict(generation: number): Promise<void> {
       const path = currentSession().path;
@@ -202,10 +203,7 @@ export function createDocumentStore() {
           revision: snapshot.revision,
         });
       } catch (error) {
-        if (getCommandErrorCode(error) === "notFound") {
-          dispatch({ type: "disk-missing", generation });
-        }
-        // 其他读取错误留给文件监听的重试机制，不额外打扰用户
+        handleRecheckFailure(error, generation, 0);
       }
     }
 
@@ -257,10 +255,14 @@ export function createDocumentStore() {
           return false;
         }
       };
-      inflightSave = write().finally(() => {
-        inflightSave = null;
+      const attempt = write().finally(() => {
+        // 只在仍然是本次保存时清空，避免测试重置后悬挂的旧保存误清新的去重句柄
+        if (inflightSave === attempt) {
+          inflightSave = null;
+        }
       });
-      return inflightSave;
+      inflightSave = attempt;
+      return attempt;
     }
 
     return {
@@ -316,6 +318,10 @@ export function createDocumentStore() {
       save,
 
       reload: async () => {
+        // 与磁盘检查一致：等在途保存结束再读，避免旧保存结果复活已被放弃的草稿
+        if (inflightSave !== null) {
+          await inflightSave;
+        }
         const { path, generation } = currentSession();
         if (path === null) {
           return;

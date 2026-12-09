@@ -159,7 +159,9 @@ pnpm install --frozen-lockfile
 pnpm tauri build --no-bundle
 ```
 
-可直接运行 `src-tauri/target/release/arimark.exe`，它需要系统已安装 WebView2 Runtime。如需生成 NSIS 安装程序，运行 `pnpm tauri build --bundles nsis`，产物位于 `src-tauri/target/release/bundle/nsis/`。首次打包可能需要从 GitHub 下载 NSIS；本机已生成 Release 可执行文件，但该下载超时，因此未生成安装程序。
+可直接运行 `src-tauri/target/release/arimark.exe`，它需要系统已安装 WebView2 Runtime。如需生成 NSIS 安装程序，运行 `pnpm tauri build --bundles nsis`，产物位于 `src-tauri/target/release/bundle/nsis/`。首次打包可能需要从 GitHub 下载 NSIS。
+
+安装后，AriMark 会出现在 `.md` 和 `.markdown` 的「打开方式」中。如果 Windows 已为该扩展名选择其他默认应用，右键文件，选择「打开方式」→「选择其他应用」→「AriMark」→「始终」。双击文档时，AriMark 会打开该文件，应用已运行时会复用现有窗口。
 
 ### macOS
 
@@ -183,7 +185,7 @@ APPLE_SIGNING_IDENTITY=- pnpm tauri build --bundles dmg
 - **文本格式**：保留 LF / CRLF 风格和 BOM，但混合换行会统一为检测到的风格，单独的 CR 会归一化，不保证原始文件逐字节不变。
 - **单文档工作流**：不支持多标签页；一次拖入多个路径时，仅处理第一个路径。
 - **没有自动保存或草稿持久化**：会话恢复记录的是路径，不是未保存内容；异常退出后不提供草稿恢复。文件被删除后，可在继续编辑产生修改后保存以重新创建，前提是原父目录仍存在且可写。
-- **本期未提供**：所见即所得编辑、分屏与同步滚动、公式、Mermaid、新建 / 重命名 / 删除文件、另存为、PDF / HTML 导出、工作区全文搜索及系统文件关联。
+- **本期未提供**：所见即所得编辑、分屏与同步滚动、公式、Mermaid、新建 / 重命名 / 删除文件、另存为、PDF / HTML 导出、工作区全文搜索及 macOS 系统文件关联。
 - **验证范围有限**：浏览器替身测试不覆盖原生对话框、真实资源协议、系统文件监听或安装包；macOS 兼容性必须按上述方式另行验证。
 
 ## 安全说明
@@ -205,8 +207,8 @@ APPLE_SIGNING_IDENTITY=- pnpm tauri build --bundles dmg
 
 - 文档中的 HTTPS 远程图片可以发起网络请求；外部链接可调用系统处理程序。因此「本地优先」不等于「绝不联网」。阅读敏感文档时应留意其中的远程资源。
 - 桌面端将主题、最近文件和上次会话路径写入本地设置存储；浏览器模式使用 `localStorage`。这些记录包含本地路径，当前未配置加密存储。
-- 保存使用同目录临时文件、`sync_all` 和重命名替换，并对部分 Windows 共享冲突进行有限重试。Windows 保存不保留原文件单独设置的访问控制列表（ACL）；对共享目录中的敏感文件，应先确认目录权限并保留备份。
-- 外部修改提示不是文件锁或自动合并机制。选择「保留我的修改」后再次保存会覆盖磁盘版本，重要文件建议另有备份或版本管理。
+- 保存使用同目录临时文件、`sync_all` 和重命名替换，并对部分 Windows 共享冲突进行有限重试。保存是条件写入：替换文件前会校验磁盘内容版本（SHA-256），与打开或上次确认时的版本不符则拒绝写入并提示冲突，因此不会覆盖外部程序较新的修改。Windows 保存不保留原文件单独设置的访问控制列表（ACL）；对共享目录中的敏感文件，应先确认目录权限并保留备份。
+- 外部修改提示不是文件锁或自动合并机制。「保留我的修改」只针对横幅展示时确认的那个磁盘版本；此后磁盘若再变化，保存仍会被拒绝并重新提示。Windows 窗口已禁用 WebView2 的浏览器加速键（F5 / Ctrl+R），避免刷新页面丢失未保存的修改。重要文件建议另有备份或版本管理。
 
 ## 项目文档
 

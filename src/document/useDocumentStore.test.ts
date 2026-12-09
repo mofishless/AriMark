@@ -336,6 +336,39 @@ describe("save", () => {
     expect((await bridge.readDocument(path)).text).toBe("他人重新创建的内容");
   });
 
+  it("保存被拒后读取磁盘瞬时失败会重试，冲突版本最终可被采纳", async () => {
+    await openDirty();
+    const actions = store.getState();
+    const path = "/notes/a.md";
+    await window.__arimarkTest!.writeFile(path, "外部版本");
+
+    // 保存被拒；随后为归类冲突而读取磁盘第一次失败（瞬时占用）
+    bridge.readDocument.mockRejectedValueOnce({ code: "io", message: "文件被占用" });
+    expect(await actions.save()).toBe(false);
+    expect(state().externalChange).toBe("modified");
+
+    // 重试完成后「保留我的修改」应采纳真正的冲突版本，保存得以成功
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    actions.keepMine();
+    expect(await actions.save()).toBe(true);
+    expect((await bridge.readDocument(path)).text).toBe("mine");
+  });
+
+  it("保存进行中请求重新加载：等保存结束后再读，不复活旧草稿", async () => {
+    await openDirty();
+    const pending = createDeferred<DocumentMeta>();
+    bridge.writeDocument.mockImplementationOnce(() => pending.promise);
+    const saving = store.getState().save();
+    const reloading = store.getState().reload();
+    // mock 拦截了真实写盘，这里手动把保存内容落到内存文件系统
+    await window.__arimarkTest!.writeFile("/notes/a.md", "mine");
+    pending.resolve({ path: "/notes/a.md", modifiedAt: 5, size: 4, revision: "r5" });
+
+    await saving;
+    await reloading;
+    expect(state()).toMatchObject({ savedText: "mine", draftText: null, externalChange: null });
+  });
+
   it("保存失败：保留修改并给出提示", async () => {
     await openDirty();
     bridge.writeDocument.mockRejectedValueOnce({ code: "io", message: "磁盘已满" });

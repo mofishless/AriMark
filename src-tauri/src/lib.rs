@@ -6,6 +6,7 @@ mod error;
 mod navigation;
 mod paths;
 mod retry;
+mod system_open;
 mod watcher;
 
 #[cfg(test)]
@@ -15,7 +16,12 @@ use crate::commands::watch::WatchState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder
+        .manage(system_open::PendingOpenPath::from_startup_args())
+        .plugin(tauri_plugin_single_instance::init(system_open::forward));
+    let app = builder
         .plugin(navigation::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -28,6 +34,7 @@ pub fn run() {
             commands::workspace::list_workspace,
             commands::workspace::inspect_path,
             commands::watch::set_watches,
+            system_open::take_system_open_path,
         ])
         .build(tauri::generate_context!());
 

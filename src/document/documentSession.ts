@@ -146,7 +146,9 @@ export function reduceDocument(state: DocumentSession, event: DocumentEvent): Do
       return onDiskContent(state, event.generation, event.rawText, event.revision);
     case "disk-missing":
       return applyIfOpen(state, event.generation, (current) =>
-        current.saving ? current : { ...current, externalChange: "deleted", diskRevision: null },
+        current.saving
+          ? current
+          : { ...current, externalChange: "deleted", diskRevision: null, conflictRevision: null },
       );
     case "disk-unreadable":
       return applyIfOpen(state, event.generation, (current) => ({

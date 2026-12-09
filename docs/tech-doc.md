@@ -67,6 +67,7 @@ pnpm fmt                     # Rust 格式检查
 | Cargo feature | `Cargo.toml` → `tauri.features` | 必须包含 `protocol-asset`，否则运行时授权 API 不存在 |
 | 权限 | `capabilities/default.json` | 见系统设计 5.2 |
 | 应用标识 | `identifier` | `com.ldli5.arimark`，macOS 上作为 Bundle ID |
+| Windows 文件关联 | `tauri.windows.conf.json`、`windows/installer-hooks.nsh` | 注册 `.md` 和 `.markdown`。启动参数由单实例插件转交给现有窗口，显式打开的文档优先于上次会话的文档 |
 
 ## 6. 已知限制
 
@@ -78,7 +79,7 @@ pnpm fmt                     # Rust 格式检查
 
 ## 7. 后续路线
 
-1. 系统文件关联：双击 `.md` 用 AriMark 打开（需要文件关联配置 + 单实例插件 + 启动参数解析）。
+1. macOS 系统文件关联。
 2. GBK / GB18030 编码支持。
 3. 代码块复制按钮、图片点击放大。
 4. 公式（KaTeX）与 Mermaid。

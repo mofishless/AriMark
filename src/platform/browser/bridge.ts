@@ -105,6 +105,8 @@ export function createBrowserBridge(options: BrowserBridgeOptions = {}): Browser
 
     onFileChange: (handler) => subscribe(fileChangeHandlers, handler, disposers),
     onOpenPaths: (handler) => subscribe(openPathsHandlers, handler, disposers),
+    onSystemOpen: async () => () => undefined,
+    takeSystemOpenPath: async () => null,
 
     pickDocument: async () => (await picker.pickDocuments())[0] ?? null,
     pickFolder: () => picker.pickFolder(),

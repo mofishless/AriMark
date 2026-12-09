@@ -47,7 +47,7 @@ export function App(): JSX.Element {
   const bridge = useBridge();
 
   useAppTheme(themeMode);
-  useSessionRestore();
+  useSessionRestore(bridge);
   useCloseGuard(bridge);
   useFileChangeEvents(bridge);
   useOpenPathsEvents(bridge);

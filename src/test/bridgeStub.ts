@@ -14,6 +14,8 @@ export interface BridgeStub extends PlatformBridge {
   setWatches: Mock<PlatformBridge["setWatches"]>;
   onFileChange: Mock<PlatformBridge["onFileChange"]>;
   onOpenPaths: Mock<PlatformBridge["onOpenPaths"]>;
+  onSystemOpen: Mock<PlatformBridge["onSystemOpen"]>;
+  takeSystemOpenPath: Mock<PlatformBridge["takeSystemOpenPath"]>;
   pickDocument: Mock<PlatformBridge["pickDocument"]>;
   pickFolder: Mock<PlatformBridge["pickFolder"]>;
   openExternal: Mock<PlatformBridge["openExternal"]>;
@@ -35,6 +37,8 @@ export function createBridgeStub(files: Record<string, string> = {}): BridgeStub
     setWatches: vi.fn(base.setWatches),
     onFileChange: vi.fn(base.onFileChange),
     onOpenPaths: vi.fn(base.onOpenPaths),
+    onSystemOpen: vi.fn(base.onSystemOpen),
+    takeSystemOpenPath: vi.fn(base.takeSystemOpenPath),
     pickDocument: vi.fn(base.pickDocument),
     pickFolder: vi.fn(base.pickFolder),
     // 不真正打开窗口，只记录调用

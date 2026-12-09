@@ -84,6 +84,8 @@ export interface PlatformBridge {
   onFileChange(handler: FileChangeHandler): Promise<Unsubscribe>;
   /** 用户把文件或文件夹拖入窗口 */
   onOpenPaths(handler: OpenPathsHandler): Promise<Unsubscribe>;
+  onSystemOpen(handler: () => void): Promise<Unsubscribe>;
+  takeSystemOpenPath(): Promise<string | null>;
 
   pickDocument(): Promise<string | null>;
   pickFolder(): Promise<string | null>;

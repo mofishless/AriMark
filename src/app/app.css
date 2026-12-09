@@ -468,17 +468,12 @@
 }
 
 .welcome-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
+  display: block;
+  width: 96px;
+  height: 96px;
   margin-bottom: 14px;
   border-radius: 16px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 34px;
-  font-weight: 700;
+  object-fit: contain;
 }
 
 .welcome-title {

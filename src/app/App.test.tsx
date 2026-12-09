@@ -386,6 +386,34 @@ describe("启动时恢复会话", () => {
     await waitFor(() => expect(useSettingsStore.getState().loaded).toBe(true));
     expect(document.querySelector(".welcome")).not.toBeNull();
   });
+
+  it("通过系统打开时优先显示指定文件，同时恢复上次的工作区", async () => {
+    storedSettings({ lastDocumentPath: "/notes/a.md", workspaceRoot: "/notes" });
+    bridge.takeSystemOpenPath.mockResolvedValueOnce("/notes/b.md");
+    renderApp();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "标题 B" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "a.md" })).toBeInTheDocument();
+    expect(bridge.readDocument).not.toHaveBeenCalledWith("/notes/a.md");
+  });
+
+  it("运行中收到系统打开请求时，取消切换会保留未保存的编辑", async () => {
+    storedSettings({ lastDocumentPath: "/notes/a.md" });
+    const { container } = renderApp();
+    await screen.findByRole("heading", { level: 1, name: "标题 A" });
+    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
+    typeInEditor(container, "还没保存的内容");
+
+    bridge.takeSystemOpenPath.mockResolvedValueOnce("/notes/b.md");
+    const [systemOpen] = bridge.onSystemOpen.mock.calls[0]!;
+    await act(async () => systemOpen());
+    const dialog = await screen.findByRole("dialog", { name: "是否保存修改？" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(editorOf(container).state.doc.toString()).toContain("还没保存的内容");
+    expect(bridge.readDocument).not.toHaveBeenCalledWith("/notes/b.md");
+  });
 });
 
 describe("大纲面板开关", () => {

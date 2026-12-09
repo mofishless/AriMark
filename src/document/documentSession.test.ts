@@ -317,6 +317,17 @@ describe("磁盘上的外部修改", () => {
     expect(state).toMatchObject({ externalChange: null, diskRevision: null });
   });
 
+  it("文件在冲突展示期间被删除时，连同冲突版本一并清空", () => {
+    const state = apply(open("hello", "rev-1"), [
+      { type: "edited", text: "mine" },
+      diskContent("external", "rev-ext"),
+      { type: "disk-missing", generation: 1 },
+      { type: "keep-mine" },
+    ]);
+    // 不允许把已不存在的冲突版本当作预期版本，否则保存会陷入死循环
+    expect(state).toMatchObject({ externalChange: null, diskRevision: null, conflictRevision: null });
+  });
+
   it("磁盘版本再次变回预期版本时清除冲突标记", () => {
     const state = apply(open("hello", "rev-1"), [
       { type: "edited", text: "mine" },
