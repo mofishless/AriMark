@@ -1,0 +1,114 @@
+/*
+ * 设计变量。
+ * 浅色与深色两套，通过 <html data-theme> 切换；所有组件（包括 CodeMirror 与代码高亮）都只引用变量。
+ */
+:root {
+  color-scheme: light;
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", "Microsoft YaHei", monospace;
+
+  /* 阅读区保持纯白（深色下为深灰），界面区域略作区分 */
+  --bg-app: #ffffff;
+  --bg-surface: #f6f6f7;
+  --bg-raised: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.06);
+  --bg-active: rgba(0, 0, 0, 0.1);
+  --bg-active-line: rgba(0, 0, 0, 0.035);
+  --bg-search: rgba(255, 200, 0, 0.35);
+  --bg-search-selected: rgba(255, 160, 0, 0.6);
+  --fg: #1f2328;
+  --fg-muted: #59636e;
+  --fg-faint: #8c959f;
+  --border: #e3e5e8;
+  --border-strong: #c9ced4;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+
+  --danger-fg: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #fbd5d2;
+  --warn-fg: #8a5300;
+  --warn-bg: #fff7e0;
+  --warn-border: #f5dfa6;
+  --info-fg: #1d4ed8;
+  --info-bg: #eff4ff;
+  --info-border: #c7d7fe;
+
+  --code-bg: #eff1f3;
+  --pre-bg: #f6f8fa;
+  --selection: rgba(37, 99, 235, 0.2);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+
+  /* 语法高亮 */
+  --tok-keyword: #cf222e;
+  --tok-string: #0a3069;
+  --tok-number: #0550ae;
+  --tok-comment: #6e7781;
+  --tok-function: #8250df;
+  --tok-title: #953800;
+  --tok-type: #953800;
+  --tok-attr: #0550ae;
+  --tok-meta: #0550ae;
+  --tok-punct: #24292f;
+  --tok-addition-bg: #dafbe1;
+  --tok-deletion-bg: #ffebe9;
+  --cm-heading: #1f2328;
+  --cm-heading-mark: #8c959f;
+  --cm-code: #0a3069;
+  --cm-link: #2563eb;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #1e1f22;
+  --bg-surface: #17181a;
+  --bg-raised: #26282c;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.11);
+  --bg-active-line: rgba(255, 255, 255, 0.035);
+  --bg-search: rgba(255, 200, 0, 0.3);
+  --bg-search-selected: rgba(255, 160, 0, 0.5);
+  --fg: #e6e6e6;
+  --fg-muted: #a0a6ad;
+  --fg-faint: #6f767e;
+  --border: #303236;
+  --border-strong: #45484d;
+  --accent: #7aa7ff;
+  --accent-soft: rgba(122, 167, 255, 0.18);
+
+  --danger-fg: #ff9389;
+  --danger-bg: #3a1f1f;
+  --danger-border: #5c2c29;
+  --warn-fg: #ffcf6b;
+  --warn-bg: #332a12;
+  --warn-border: #55471e;
+  --info-fg: #9dbcff;
+  --info-bg: #1c2740;
+  --info-border: #2f3f63;
+
+  --code-bg: #2b2d31;
+  --pre-bg: #17181a;
+  --selection: rgba(122, 167, 255, 0.3);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  --tok-keyword: #ff7b72;
+  --tok-string: #a5d6ff;
+  --tok-number: #79c0ff;
+  --tok-comment: #8b949e;
+  --tok-function: #d2a8ff;
+  --tok-title: #ffa657;
+  --tok-type: #ffa657;
+  --tok-attr: #79c0ff;
+  --tok-meta: #79c0ff;
+  --tok-punct: #c9d1d9;
+  --tok-addition-bg: #1f3d28;
+  --tok-deletion-bg: #4a2321;
+  --cm-heading: #f0f0f0;
+  --cm-heading-mark: #6f767e;
+  --cm-code: #a5d6ff;
+  --cm-link: #7aa7ff;
+}

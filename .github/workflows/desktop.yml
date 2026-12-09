@@ -1,0 +1,78 @@
+name: Windows 与 macOS 构建
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-2025
+            bundle: nsis
+            target: x86_64-pc-windows-msvc
+            artifact: windows-x64
+            installer: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          - name: macOS 通用版
+            runner: macos-15
+            bundle: dmg
+            target: universal-apple-darwin
+            artifact: macos-universal
+            installer: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '>=24.15.0 <25'
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - name: 安装前端依赖
+        run: pnpm install --frozen-lockfile
+      - name: 安装 Rust 工具链
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy --no-self-update
+          rustup default stable
+      - name: 安装 macOS 通用包所需的目标架构
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: 类型检查、前端构建与覆盖率
+        run: |
+          pnpm build
+          pnpm test:coverage
+      - name: Playwright 浏览器测试
+        run: |
+          pnpm exec playwright install chromium
+          pnpm e2e
+      - name: Rust 格式、静态检查与测试
+        run: |
+          cargo fmt --manifest-path src-tauri/Cargo.toml --check
+          cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: 构建桌面安装包
+        env:
+          # macOS 仅临时签名，不需要 Apple 开发者证书，也不执行公证。
+          APPLE_SIGNING_IDENTITY: '-'
+          BUNDLE: ${{ matrix.bundle }}
+          TARGET: ${{ matrix.target }}
+        run: pnpm tauri build --ci --target "$TARGET" --bundles "$BUNDLE" -- --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
