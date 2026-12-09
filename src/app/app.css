@@ -1,5 +1,7 @@
 .app {
   display: grid;
+  /* 列宽只由窗口决定：宽表格、长代码行在各自区域内滚动，不会把整个界面撑出窗口 */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   height: 100%;
   min-width: 0;

@@ -11,6 +11,23 @@ const LOCAL_HEADING = "我的未保存修改";
 const LOCAL_MARKDOWN = `# ${LOCAL_HEADING}`;
 const EXTERNAL_HEADING = "外部改写后的标题";
 const EXTERNAL_MARKDOWN = `# ${EXTERNAL_HEADING}`;
+const WIDE_HEADING = "宽表格与长代码行";
+const WIDE_PATH = `/示例/宽内容.md`;
+/** 表格最宽的一列远超任何窗口，用来确认内容不会把界面撑出窗口 */
+const WIDE_MARKDOWN = [
+  `# ${WIDE_HEADING}`,
+  "",
+  "```text",
+  "x".repeat(6000),
+  "```",
+  "",
+  "| 模块 | 需求 | 说明 |",
+  "| --- | --- | --- |",
+  ...Array.from(
+    { length: 20 },
+    (_, index) => `| 模块 ${index} | ${"需求".repeat(40)} | ${"说明".repeat(200)} |`,
+  ),
+].join("\n");
 
 type ThemeLabel = "跟随系统" | "浅色" | "深色";
 
@@ -204,4 +221,44 @@ test("主题在跟随系统、浅色与深色之间循环切换", async ({ page 
   await expect(theme("跟随系统")).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveAttribute("data-theme", "light");
+});
+
+test("宽表格与长代码行不会把界面撑出窗口，正文随窗口变宽", async ({ page }) => {
+  const { viewer, heading } = arimarkPage(page);
+  await page.evaluate(async ({ path, text }) => {
+    const hooks = window.__arimarkTest;
+    if (hooks === undefined) {
+      throw new Error("浏览器 mock 模式未提供 window.__arimarkTest");
+    }
+    await hooks.writeFile(path, text);
+    await hooks.dropPaths([path]);
+  }, { path: WIDE_PATH, text: WIDE_MARKDOWN });
+  await expect(heading(WIDE_HEADING)).toBeVisible();
+
+  const outline = page.getByRole("navigation", { name: "大纲", exact: true });
+  const measure = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    const outlineBox = await outline.boundingBox();
+    const viewerBox = await viewer.boundingBox();
+    if (outlineBox === null || viewerBox === null) {
+      throw new Error("大纲面板或正文不可见");
+    }
+    return {
+      viewportWidth: await page.evaluate(() => window.innerWidth),
+      pageWidth: await page.evaluate(() => document.documentElement.scrollWidth),
+      outlineRight: outlineBox.x + outlineBox.width,
+      viewerWidth: viewerBox.width,
+    };
+  };
+
+  const compact = await measure(1280, 720);
+  const large = await measure(1920, 1080);
+
+  for (const { viewportWidth, pageWidth, outlineRight } of [compact, large]) {
+    // 页面不比窗口宽，大纲面板完整留在窗口内
+    expect(pageWidth).toBe(viewportWidth);
+    expect(outlineRight).toBeLessThanOrEqual(viewportWidth);
+  }
+  // 窗口放宽多少，正文就跟着放宽多少
+  expect(large.viewerWidth - compact.viewerWidth).toBe(large.viewportWidth - compact.viewportWidth);
 });
