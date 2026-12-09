@@ -1,8 +1,7 @@
 /* 阅读排版。目标是让中文读起来舒服，同时兼顾英文与代码。 */
 
 .markdown-body {
-  max-width: 46rem;
-  margin: 0 auto;
+  margin: 0;
   padding: 2.25rem 2.5rem 6rem;
   color: var(--fg);
   font-family: var(--font-reading);
