@@ -1,6 +1,6 @@
 [package]
 name = "arimark"
-version = "0.1.0"
+version = "0.1.1"
 description = "轻量级 Markdown 阅读器与编辑器"
 authors = ["ldli5"]
 edition = "2024"
