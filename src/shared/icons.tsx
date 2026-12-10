@@ -101,3 +101,11 @@ export const SidebarIcon = createIcon(
 );
 
 export const ChevronIcon = createIcon(<path d="M6 4l4 4-4 4" />);
+
+export const UpdateIcon = createIcon(
+  <>
+    <path d="M8 2.5v7.5" />
+    <path d="M4.75 7l3.25 3.25L11.25 7" />
+    <path d="M2.75 11v2.25h10.5V11" />
+  </>,
+);

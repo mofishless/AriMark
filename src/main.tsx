@@ -8,6 +8,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./app/app.css";
 import "./viewer/viewer.css";
+import "./updater/updates.css";
 
 async function bootstrap(): Promise<void> {
   const root = document.getElementById("root");

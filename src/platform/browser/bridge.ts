@@ -11,6 +11,7 @@ import type {
   CloseGuard,
   DocumentMeta,
   DocumentSnapshot,
+  DownloadProgress,
   FileChangeHandler,
   OpenPathsHandler,
   PathInfo,
@@ -52,9 +53,15 @@ declare global {
 
 const SETTINGS_KEY = "arimark.settings";
 const UPLOAD_DIR = "/打开的文件";
+
 /** 1×1 的透明 GIF：浏览器替身没有真实的本地图片，用它占位 */
 const PLACEHOLDER_IMAGE =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** 浏览器预览没有桌面外壳，替换不了应用本身 */
+async function rejectUpdate(): Promise<never> {
+  throw new Error("浏览器预览不支持自动更新");
+}
 
 export function createBrowserBridge(options: BrowserBridgeOptions = {}): BrowserBridge {
   const fs = new MemoryFileSystem(options.files ?? demoFiles);
@@ -119,6 +126,11 @@ export function createBrowserBridge(options: BrowserBridgeOptions = {}): Browser
       document.title = title;
     },
     onCloseRequested: (guard) => Promise.resolve(track(registerBeforeUnload(guard), disposers)),
+
+    checkForUpdate: async () => ({ kind: "unsupported" }),
+    downloadUpdate: (_onProgress: (progress: DownloadProgress) => void) => rejectUpdate(),
+    installUpdate: () => rejectUpdate(),
+    relaunch: () => rejectUpdate(),
 
     loadSettings: async () => parseJson(localStorage.getItem(SETTINGS_KEY)),
     saveSettings: async (settings) => {

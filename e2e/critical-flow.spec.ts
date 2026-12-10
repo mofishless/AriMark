@@ -55,6 +55,7 @@ function arimarkPage(page: Page) {
     file: (name: string): Locator => button(workspace, name),
     heading: (name: string): Locator => viewer.getByRole("heading", { name, level: 1, exact: true }),
     theme: (name: ThemeLabel): Locator => button(toolbar, `主题：${name}`),
+    checkUpdates: button(toolbar, "检查更新"),
   };
 }
 
@@ -261,4 +262,17 @@ test("宽表格与长代码行不会把界面撑出窗口，正文随窗口变�
   }
   // 窗口放宽多少，正文就跟着放宽多少
   expect(large.viewerWidth - compact.viewerWidth).toBe(large.viewportWidth - compact.viewportWidth);
+});
+
+test("检查更新：浏览器预览提供发布页面入口", async ({ page }) => {
+  const { checkUpdates } = arimarkPage(page);
+  const dialog = page.getByRole("dialog", { name: "软件更新" });
+
+  await checkUpdates.click();
+  await expect(dialog).toContainText("当前在浏览器预览中运行，无法自动更新");
+  await expect(dialog.getByRole("button", { name: "打开发布页面" })).toBeVisible();
+
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

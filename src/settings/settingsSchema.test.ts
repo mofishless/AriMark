@@ -11,6 +11,7 @@ describe("parseSettings", () => {
       recentFiles: [{ path: "/a.md", name: "a.md", openedAt: 5 }],
       lastDocumentPath: "/a.md",
       workspaceRoot: "/notes",
+      autoCheckUpdates: false,
     };
     expect(parseSettings(raw)).toEqual(raw);
   });
@@ -26,12 +27,14 @@ describe("parseSettings", () => {
       recentFiles: "nope",
       lastDocumentPath: "/keep.md",
       workspaceRoot: 42,
+      autoCheckUpdates: "nope",
     });
     expect(parsed).toEqual({
       theme: "system",
       recentFiles: [],
       lastDocumentPath: "/keep.md",
       workspaceRoot: null,
+      autoCheckUpdates: true,
     });
   });
 
@@ -118,7 +121,12 @@ describe("createSettingsStore", () => {
   });
 
   it("mergeStoredSettings：没被碰过的字段以存储为准", () => {
-    const stored: typeof defaultSettings = { ...defaultSettings, theme: "dark", workspaceRoot: "/notes" };
+    const stored: typeof defaultSettings = {
+      ...defaultSettings,
+      theme: "dark",
+      workspaceRoot: "/notes",
+      autoCheckUpdates: false,
+    };
     const current: typeof defaultSettings = { ...defaultSettings, theme: "light", lastDocumentPath: "/a.md" };
     const merged = mergeStoredSettings(stored, current, new Set(["theme", "lastDocumentPath"]));
     expect(merged).toEqual({
@@ -126,6 +134,7 @@ describe("createSettingsStore", () => {
       workspaceRoot: "/notes",
       lastDocumentPath: "/a.md",
       recentFiles: [],
+      autoCheckUpdates: false,
     });
   });
 
@@ -154,7 +163,29 @@ describe("createSettingsStore", () => {
       recentFiles: [],
       lastDocumentPath: null,
       workspaceRoot: null,
+      autoCheckUpdates: true,
     });
+  });
+
+  it("可以关闭启动时的自动检查更新，并写入存储", async () => {
+    expect(store.getState().autoCheckUpdates).toBe(true);
+    store.getState().setAutoCheckUpdates(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(store.getState().autoCheckUpdates).toBe(false);
+    expect(bridge.saveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ autoCheckUpdates: false }),
+    );
+  });
+
+  it("flush 立即写入还在等待的设置，之后不再重复写入", async () => {
+    store.getState().setTheme("dark");
+    expect(bridge.saveSettings).not.toHaveBeenCalled();
+
+    await store.getState().flush();
+    expect(bridge.saveSettings).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(300);
+    expect(bridge.saveSettings).toHaveBeenCalledTimes(1);
   });
 
   it("短时间内的连续变化只写入一次", async () => {

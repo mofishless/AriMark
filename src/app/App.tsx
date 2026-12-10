@@ -20,6 +20,14 @@ import { UnsavedChangesDialog } from "../document/UnsavedChangesDialog";
 import { useDocumentStore } from "../document/useDocumentStore";
 import { useBridge } from "../platform/bridgeContext";
 import { useSettingsStore } from "../settings/useSettingsStore";
+import { UpdateBanner } from "../updater/UpdateBanner";
+import { UpdateDialog } from "../updater/UpdateDialog";
+import { useStartupUpdateCheck } from "../updater/useStartupUpdateCheck";
+import {
+  selectUpdateButtonLabel,
+  selectUpdatePending,
+  useUpdateStore,
+} from "../updater/useUpdateStore";
 import { OutlinePanel } from "../viewer/OutlinePanel";
 import { scanHeadings } from "../viewer/scanHeadings";
 import { useSessionRestore } from "../workspace/sessionRestore";
@@ -45,9 +53,12 @@ export function App(): JSX.Element {
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const outlineOpen = useUiStore((state) => state.outlineOpen);
   const bridge = useBridge();
+  const updateStatus = useUpdateStore((state) => state.status);
+  const updateVersion = useUpdateStore((state) => state.update?.version ?? null);
 
   useAppTheme(themeMode);
   useSessionRestore(bridge);
+  useStartupUpdateCheck();
   useCloseGuard(bridge);
   useFileChangeEvents(bridge);
   useOpenPathsEvents(bridge);
@@ -87,12 +98,15 @@ export function App(): JSX.Element {
         saving={session.saving}
         theme={themeMode}
         outlineVisible={outlineOpen}
+        updateLabel={selectUpdateButtonLabel(updateStatus, updateVersion)}
+        updateAvailable={selectUpdatePending(updateStatus)}
         onSelectMode={(next) => useDocumentStore.getState().setMode(next)}
         onOpenFile={() => void pickAndOpenDocument(bridge)}
         onOpenFolder={() => void pickAndOpenWorkspace(bridge)}
         onSave={() => void documentActions.save()}
         onToggleOutline={useUiStore.getState().toggleOutline}
         onCycleTheme={() => settings.setTheme(nextTheme(settings.theme))}
+        onCheckUpdates={() => useUpdateStore.getState().openDialog()}
       />
 
       <div className="app-body">
@@ -108,6 +122,7 @@ export function App(): JSX.Element {
 
         <main className="pane">
           <div className="banners">
+            <UpdateBanner />
             <DocumentBanners session={session} isDirty={isDirty} />
           </div>
 
@@ -147,6 +162,7 @@ export function App(): JSX.Element {
       </div>
 
       <UnsavedChangesDialog />
+      <UpdateDialog />
     </div>
   );
 }

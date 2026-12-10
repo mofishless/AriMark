@@ -42,6 +42,7 @@ export interface TextButtonProps {
   variant?: "default" | "primary" | "danger";
   shortcut?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
   type?: "button" | "submit";
   onClick(): void;
 }
@@ -51,6 +52,7 @@ export function TextButton({
   variant = "default",
   shortcut,
   disabled = false,
+  autoFocus,
   type = "button",
   onClick,
 }: TextButtonProps): JSX.Element {
@@ -58,7 +60,14 @@ export function TextButton({
     variant === "default" ? "text-button" : `text-button is-${variant === "primary" ? "primary" : "danger"}`;
   const title = shortcut === undefined ? undefined : `${typeof children === "string" ? children : ""}（${shortcut}）`;
   return (
-    <button type={type} className={className} title={title} disabled={disabled} onClick={onClick}>
+    <button
+      type={type}
+      className={className}
+      title={title}
+      disabled={disabled}
+      autoFocus={autoFocus}
+      onClick={onClick}
+    >
       {children}
     </button>
   );

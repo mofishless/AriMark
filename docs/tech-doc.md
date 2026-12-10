@@ -20,6 +20,7 @@ pnpm dev                     # 仅启动前端（浏览器 mock 模式，用于�
 pnpm tauri dev               # 启动桌面应用（开发模式，支持热更新）
 pnpm build                   # 类型检查 + 构建前端
 pnpm tauri build             # 构建安装包
+pnpm release --notes <文件>  # 构建、签名并发布到 GitHub Release（应用内更新使用）
 
 pnpm typecheck               # TypeScript 严格类型检查
 pnpm test                    # 前端单元 / 组件测试
@@ -68,6 +69,7 @@ pnpm fmt                     # Rust 格式检查
 | 权限 | `capabilities/default.json` | 见系统设计 5.2 |
 | 应用标识 | `identifier` | `com.ldli5.arimark`，macOS 上作为 Bundle ID |
 | Windows 文件关联 | `tauri.windows.conf.json`、`windows/installer-hooks.nsh` | 注册 `.md` 和 `.markdown`。启动参数由单实例插件转交给现有窗口，显式打开的文档优先于上次会话的文档 |
+| 应用内更新 | `tauri.conf.json` → `plugins.updater` | 更新源是 GitHub Release 中的 `latest.json`，公钥内置在应用里。`pnpm release` 使用 `scripts/tauri.release.json` 开启签名产物，需要 `TAURI_SIGNING_PRIVATE_KEY`。日常构建和 CI 无需私钥 |
 
 ## 6. 已知限制
 
@@ -80,8 +82,9 @@ pnpm fmt                     # Rust 格式检查
 ## 7. 后续路线
 
 1. macOS 系统文件关联。
-2. GBK / GB18030 编码支持。
-3. 代码块复制按钮、图片点击放大。
-4. 公式（KaTeX）与 Mermaid。
-5. 新建 / 重命名 / 删除文件，另存为。
-6. 全文搜索。
+2. macOS 的应用内更新。
+3. GBK / GB18030 编码支持。
+4. 代码块复制按钮、图片点击放大。
+5. 公式（KaTeX）与 Mermaid。
+6. 新建 / 重命名 / 删除文件，另存为。
+7. 全文搜索。

@@ -55,7 +55,7 @@ src/
 ├── main.tsx               入口：选择平台实现并挂载应用
 ├── app/                   应用外壳
 │   ├── App.tsx              整体布局与各面板的组合
-│   ├── Toolbar.tsx          顶部工具栏：打开、模式切换、保存、大纲、主题
+│   ├── Toolbar.tsx          顶部工具栏：打开、模式切换、保存、大纲、主题、检查更新
 │   ├── useAppShortcuts.ts   全局快捷键
 │   ├── useAppTheme.ts       主题解析（跟随系统 / 手动）
 │   ├── useWindowIntegration.ts  关闭窗口前的未保存确认、文件变更与拖放
@@ -85,6 +85,10 @@ src/
 ├── settings/
 │   ├── settingsSchema.ts    设置数据结构与 zod 校验
 │   └── useSettingsStore.ts
+├── updater/
+│   ├── useUpdateStore.ts        检查、下载、安装的状态与重试
+│   ├── useStartupUpdateCheck.ts 启动后的后台检查与下载
+│   └── UpdateDialog.tsx · UpdateBanner.tsx · updates.css
 ├── platform/
 │   ├── bridge.ts            接口与领域类型
 │   ├── schemas.ts           IPC 载荷的 zod 校验
@@ -123,8 +127,11 @@ src-tauri/src/
 | `tauri-plugin-store` | 最近文件、设置、上次会话的持久化 | `store:default` |
 | `tauri-plugin-opener` | 用系统浏览器打开外部链接 | `allow-open-url` + 默认 URL 范围（http / https / mailto / tel） |
 | `tauri-plugin-window-state` | 记住窗口大小与位置 | 无需前端权限（纯 Rust 侧行为） |
+| `tauri-plugin-updater` | 检查、下载并安装 GitHub Release 上的新版本 | `updater:allow-check`、`updater:allow-download`、`updater:allow-install` |
+| `tauri-plugin-process` | macOS / Linux 上安装完成后重启应用 | 仅 `process:allow-restart` |
 
 ## 6. 构建与分发
 
 - Windows：`pnpm tauri build --no-bundle` 生成 Release 可执行文件，`pnpm tauri build --bundles nsis` 生成安装程序。
+- 应用内更新：`pnpm release` 构建带签名的安装包与 `latest.json` 并发布到 GitHub Release，已安装的应用据此发现并下载新版本。
 - macOS：GitHub Actions 配置在 `macos-15` 上构建兼容 Apple Silicon 与 Intel 的 `.dmg`，使用 ad-hoc 签名，不公证；仍需实际运行验证。

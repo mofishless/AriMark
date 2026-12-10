@@ -2,11 +2,15 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../document/useDocumentStore";
+import type { AvailableUpdate, UpdateCheckResult } from "../platform/bridge";
 import { demoFiles } from "../platform/browser/demoFiles";
 import { BridgeProvider } from "../platform/bridgeContext";
 import { setBridge } from "../platform/runtime";
 import { useSettingsStore } from "../settings/useSettingsStore";
-import { createBridgeStub, type BridgeStub } from "../test/bridgeStub";
+import { createBridgeStub, createDeferred, type BridgeStub } from "../test/bridgeStub";
+import { RELEASES_URL } from "../updater/releaseSource";
+import { STARTUP_CHECK_DELAY_MS } from "../updater/useStartupUpdateCheck";
+import { useUpdateStore } from "../updater/useUpdateStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore";
 import { resetSessionRestorerForTests } from "../workspace/sessionRestore";
 import { App } from "./App";
@@ -23,6 +27,7 @@ beforeEach(() => {
   bridge = createBridgeStub({ ...demoFiles, ...NOTES });
   setBridge(bridge);
   useSettingsStore.getState().reset();
+  useUpdateStore.getState().reset();
   useWorkspaceStore.getState().closeWorkspace();
   useDocumentStore.getState().reset();
   resetSessionRestorerForTests();
@@ -38,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   useDocumentStore.getState().reset();
   useSettingsStore.getState().reset();
+  useUpdateStore.getState().reset();
   useWorkspaceStore.getState().closeWorkspace();
   bridge.dispose();
   setBridge(null);
@@ -423,5 +429,191 @@ describe("大纲面板开关", () => {
     expect(screen.queryByRole("navigation", { name: "大纲" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "大纲" }));
     expect(screen.getByRole("navigation", { name: "大纲" })).toBeInTheDocument();
+  });
+});
+
+describe("软件更新", () => {
+  const NEW_VERSION: AvailableUpdate = {
+    version: "0.3.0",
+    notes: "## 更新内容\n\n- 修复了一些问题",
+    date: null,
+  };
+  const AVAILABLE: UpdateCheckResult = {
+    kind: "available",
+    currentVersion: "0.2.0",
+    update: NEW_VERSION,
+  };
+  const UPDATE_BUTTON = "查看可用更新（新版本 0.3.0）";
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** 启动后的后台检查要等一会儿才发生：用假时钟把它推进到位，再换回真实时钟 */
+  async function passStartupDelay(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STARTUP_CHECK_DELAY_MS);
+    });
+    vi.useRealTimers();
+  }
+
+  it("启动后在后台检查并下载更新，下载完成后显示提示条", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    bridge.checkForUpdate.mockResolvedValue(AVAILABLE);
+    bridge.downloadUpdate.mockImplementation(async (onProgress) => {
+      onProgress({ downloaded: 50, total: 100 });
+    });
+    renderApp();
+
+    await passStartupDelay();
+
+    const message = await screen.findByText("新版本 0.3.0 已下载，安装后会自动重启。");
+    expect(message.closest("[role='status']")).not.toBeNull();
+    expect(bridge.downloadUpdate).toHaveBeenCalledTimes(1);
+    const updateButton = screen.getByRole("button", { name: UPDATE_BUTTON });
+    expect(updateButton.querySelector(".update-badge")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "稍后" }));
+
+    expect(screen.queryByText("新版本 0.3.0 已下载，安装后会自动重启。")).toBeNull();
+    expect(screen.getByRole("button", { name: UPDATE_BUTTON })).toBeInTheDocument();
+  });
+
+  it("关闭自动检查后，启动时不检查更新", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    storedSettings({ autoCheckUpdates: false });
+    renderApp();
+
+    await passStartupDelay();
+
+    expect(bridge.checkForUpdate).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "检查更新" })).toBeInTheDocument();
+  });
+
+  it("后台检查失败不打扰用户；手动检查时显示原因，可以重试", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    bridge.checkForUpdate.mockRejectedValue(new Error("无法连接更新服务器"));
+    renderApp();
+
+    await passStartupDelay();
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "检查更新" }));
+    const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("无法连接更新服务器");
+
+    bridge.checkForUpdate.mockResolvedValue({ kind: "up-to-date", currentVersion: "0.2.0" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "重试" }));
+
+    expect(await within(dialog).findByText("已是最新版本 0.2.0。")).toBeInTheDocument();
+  });
+
+  it("浏览器预览下说明无法自动更新，可以打开发布页面", async () => {
+    renderApp();
+
+    fireEvent.click(screen.getByRole("button", { name: "检查更新" }));
+    const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+    expect(dialog).toHaveTextContent("当前在浏览器预览中运行，无法自动更新");
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "打开发布页面" }));
+    expect(bridge.openExternal).toHaveBeenCalledWith(RELEASES_URL);
+  });
+
+  it("按 Escape 关闭更新对话框", async () => {
+    renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "检查更新" }));
+    const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("对话框里可以关闭启动时的自动检查，并写入设置", async () => {
+    bridge.checkForUpdate.mockResolvedValue({ kind: "up-to-date", currentVersion: "0.2.0" });
+    renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "检查更新" }));
+    const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+    const checkbox = within(dialog).getByRole("checkbox", { name: "启动时自动检查并下载更新" });
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(checkbox);
+
+    expect(checkbox).not.toBeChecked();
+    await waitFor(() =>
+      expect(bridge.saveSettings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ autoCheckUpdates: false }),
+      ),
+    );
+  });
+
+  it("在对话框里下载更新：显示进度，安装后重启应用", async () => {
+    // 关掉启动时的后台检查，让这里只走手动流程
+    storedSettings({ autoCheckUpdates: false });
+    bridge.checkForUpdate.mockResolvedValue(AVAILABLE);
+    const downloading = createDeferred<void>();
+    bridge.downloadUpdate.mockImplementation((onProgress) => {
+      onProgress({ downloaded: 100, total: 200 });
+      return downloading.promise;
+    });
+    bridge.installUpdate.mockResolvedValue(undefined);
+    bridge.relaunch.mockResolvedValue(undefined);
+    renderApp();
+
+    fireEvent.click(screen.getByRole("button", { name: "检查更新" }));
+    const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+    expect(dialog).toHaveTextContent("发现新版本 0.3.0（当前 0.2.0）");
+    expect(within(dialog).getByRole("heading", { level: 2, name: "更新内容" })).toBeInTheDocument();
+
+    fireEvent.click(await within(dialog).findByRole("button", { name: "下载更新" }));
+    const progress = await within(dialog).findByRole("progressbar");
+    expect(progress).toHaveAttribute("value", "50");
+    expect(dialog).toHaveTextContent("正在下载更新… 50%");
+
+    downloading.resolve();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "安装并重启" }));
+
+    await waitFor(() => expect(bridge.installUpdate).toHaveBeenCalledTimes(1));
+    expect(bridge.relaunch).toHaveBeenCalledTimes(1);
+    expect(dialog).toHaveTextContent("正在安装更新，应用即将重新启动…");
+  });
+
+  it("有未保存的修改时，安装更新前先询问", async () => {
+    storedSettings({ autoCheckUpdates: false });
+    const container = await openDemoDocument();
+    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
+    typeInEditor(container, "还没保存的内容");
+    bridge.checkForUpdate.mockResolvedValue(AVAILABLE);
+    bridge.downloadUpdate.mockResolvedValue(undefined);
+    bridge.installUpdate.mockResolvedValue(undefined);
+    bridge.relaunch.mockResolvedValue(undefined);
+
+    const requestInstall = async (): Promise<HTMLElement> => {
+      if (screen.queryByRole("dialog", { name: "软件更新" }) === null) {
+        fireEvent.click(screen.getByRole("button", { name: /^检查更新$|^查看可用更新/ }));
+      }
+      const dialog = await screen.findByRole("dialog", { name: "软件更新" });
+      const next = await within(dialog).findByRole("button", { name: /下载更新|安装并重启/ });
+      if (next.textContent === "下载更新") {
+        fireEvent.click(next);
+      }
+      fireEvent.click(await within(dialog).findByRole("button", { name: "安装并重启" }));
+      return screen.findByRole("dialog", { name: "是否保存修改？" });
+    };
+    let savePrompt = await requestInstall();
+    expect(screen.queryByRole("dialog", { name: "软件更新" })).toBeNull();
+    fireEvent.click(within(savePrompt).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "是否保存修改？" })).toBeNull());
+    expect(bridge.installUpdate).not.toHaveBeenCalled();
+    expect(editorOf(container).state.doc.toString()).toContain("还没保存的内容");
+
+    savePrompt = await requestInstall();
+    fireEvent.click(within(savePrompt).getByRole("button", { name: "保存" }));
+
+    await waitFor(() => expect(bridge.installUpdate).toHaveBeenCalledTimes(1));
+    expect(bridge.writeDocument).toHaveBeenCalledTimes(1);
   });
 });

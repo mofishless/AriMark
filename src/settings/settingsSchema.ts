@@ -30,6 +30,7 @@ export const settingsSchema = z.object({
     .catch([]),
   lastDocumentPath: z.string().min(1).nullable().catch(null),
   workspaceRoot: z.string().min(1).nullable().catch(null),
+  autoCheckUpdates: z.boolean().catch(true),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -39,6 +40,7 @@ export const defaultSettings: Settings = {
   recentFiles: [],
   lastDocumentPath: null,
   workspaceRoot: null,
+  autoCheckUpdates: true,
 };
 
 /** 解析存储中的设置；整体不可用时退回默认值。 */

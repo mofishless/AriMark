@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useDocumentStore } from "../document/useDocumentStore";
 import { isMacPlatform } from "../shared/platformInfo";
+import { useUpdateStore } from "../updater/useUpdateStore";
 
 export type ShortcutAction = "save" | "openFile" | "openFolder" | "toggleMode";
 
@@ -54,8 +55,11 @@ export function useAppShortcuts(actions: ShortcutActions): void {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      // 未保存确认框打开期间不响应快捷键，避免在用户决定之前触发保存或切换
-      if (useDocumentStore.getState().pendingDecision !== null) {
+      // 对话框打开期间不响应快捷键，避免在用户决定之前触发保存或切换
+      if (
+        useDocumentStore.getState().pendingDecision !== null ||
+        useUpdateStore.getState().dialogOpen
+      ) {
         return;
       }
       const action = matchShortcut(event);

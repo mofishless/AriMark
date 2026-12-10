@@ -64,6 +64,28 @@ export type OpenPathsHandler = (paths: readonly string[]) => void;
 export type CloseGuard = () => boolean | Promise<boolean>;
 export type Unsubscribe = () => void;
 
+/** 检查更新发现的新版本 */
+export interface AvailableUpdate {
+  version: string;
+  /** 发布说明（Markdown），没有则为空字符串 */
+  notes: string;
+  /** 发布时间（RFC 3339），没有则为 null */
+  date: string | null;
+}
+
+/** 检查更新的结果：已是最新、有新版本，或当前环境不支持自动更新 */
+export type UpdateCheckResult =
+  | { kind: "up-to-date"; currentVersion: string | null }
+  | { kind: "available"; currentVersion: string | null; update: AvailableUpdate }
+  | { kind: "unsupported" };
+
+export interface DownloadProgress {
+  /** 已下载的字节数 */
+  downloaded: number;
+  /** 安装包的总字节数；服务器没有给出时为 null */
+  total: number | null;
+}
+
 export interface PlatformBridge {
   readonly kind: "tauri" | "browser";
 
@@ -97,6 +119,15 @@ export interface PlatformBridge {
   setTitle(title: string): Promise<void>;
   /** 窗口即将关闭时调用 `guard`；返回的函数用于取消监听 */
   onCloseRequested(guard: CloseGuard): Promise<Unsubscribe>;
+
+  /** 向更新源查询有没有新版本 */
+  checkForUpdate(): Promise<UpdateCheckResult>;
+  /** 下载最近一次检查到的更新 */
+  downloadUpdate(onProgress: (progress: DownloadProgress) => void): Promise<void>;
+  /** 安装已下载的更新。Windows 上安装程序启动后应用会退出，并由安装程序重新启动 */
+  installUpdate(): Promise<void>;
+  /** 重新启动应用：macOS / Linux 上安装完成后调用，新版本才会生效 */
+  relaunch(): Promise<void>;
 
   loadSettings(): Promise<unknown>;
   saveSettings(settings: unknown): Promise<void>;

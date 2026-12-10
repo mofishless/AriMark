@@ -41,6 +41,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 32px;
   height: 30px;
   padding: 0;

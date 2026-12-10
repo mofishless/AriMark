@@ -1,0 +1,77 @@
+/* 软件更新：工具栏按钮上的圆点、更新对话框 */
+
+.update-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.update-dialog {
+  width: min(460px, calc(100vw - 48px));
+}
+
+.update-summary {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+/* 更新说明沿用阅读排版，只收紧留白与字号 */
+.update-notes {
+  max-height: 40vh;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow: auto;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.update-notes > :last-child {
+  margin-bottom: 0;
+}
+
+.update-notes h1,
+.update-notes h2,
+.update-notes h3 {
+  font-size: 1.05em;
+}
+
+.update-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.update-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.update-progress-text {
+  font-size: 13px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.update-error {
+  color: var(--danger-fg);
+}
+
+.update-preference {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.update-preference input {
+  margin: 0;
+  accent-color: var(--accent);
+}

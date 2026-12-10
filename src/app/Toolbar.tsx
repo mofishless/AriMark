@@ -12,6 +12,7 @@ import {
   PencilIcon,
   SaveIcon,
   SunIcon,
+  UpdateIcon,
 } from "../shared/icons";
 import { shortcutLabel } from "../shared/platformInfo";
 
@@ -25,12 +26,17 @@ export interface ToolbarProps {
   saving: boolean;
   theme: ThemeMode;
   outlineVisible: boolean;
+  /** 「检查更新」按钮的名称；有新版本时带上版本号 */
+  updateLabel: string;
+  /** 有新版本等待处理时，在按钮上显示圆点 */
+  updateAvailable: boolean;
   onSelectMode(mode: ViewMode): void;
   onOpenFile(): void;
   onOpenFolder(): void;
   onSave(): void;
   onToggleOutline(): void;
   onCycleTheme(): void;
+  onCheckUpdates(): void;
 }
 
 const THEME_META: Record<ThemeMode, { label: string; Icon: typeof SunIcon }> = {
@@ -41,7 +47,7 @@ const THEME_META: Record<ThemeMode, { label: string; Icon: typeof SunIcon }> = {
 
 const MODE_SHORTCUT = shortcutLabel(["E"]);
 
-/** 顶部工具栏：打开、模式切换、保存、大纲与主题。 */
+/** 顶部工具栏：打开、模式切换、保存、大纲、主题与检查更新。 */
 export function Toolbar({
   fileName,
   hasUnsavedChanges,
@@ -50,12 +56,15 @@ export function Toolbar({
   saving,
   theme,
   outlineVisible,
+  updateLabel,
+  updateAvailable,
   onSelectMode,
   onOpenFile,
   onOpenFolder,
   onSave,
   onToggleOutline,
   onCycleTheme,
+  onCheckUpdates,
 }: ToolbarProps): JSX.Element {
   const { label: themeLabel, Icon: ThemeIcon } = THEME_META[theme];
   const nameClass = hasUnsavedChanges ? "file-label-name is-dirty" : "file-label-name";
@@ -123,6 +132,10 @@ export function Toolbar({
         </IconButton>
         <IconButton label={themeLabel} onClick={onCycleTheme}>
           <ThemeIcon />
+        </IconButton>
+        <IconButton label={updateLabel} onClick={onCheckUpdates}>
+          <UpdateIcon />
+          {updateAvailable && <span className="update-badge" aria-hidden="true" />}
         </IconButton>
       </div>
     </header>

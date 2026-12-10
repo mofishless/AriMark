@@ -21,6 +21,10 @@ export interface BridgeStub extends PlatformBridge {
   openExternal: Mock<PlatformBridge["openExternal"]>;
   setTitle: Mock<PlatformBridge["setTitle"]>;
   onCloseRequested: Mock<PlatformBridge["onCloseRequested"]>;
+  checkForUpdate: Mock<PlatformBridge["checkForUpdate"]>;
+  downloadUpdate: Mock<PlatformBridge["downloadUpdate"]>;
+  installUpdate: Mock<PlatformBridge["installUpdate"]>;
+  relaunch: Mock<PlatformBridge["relaunch"]>;
   loadSettings: Mock<PlatformBridge["loadSettings"]>;
   saveSettings: Mock<PlatformBridge["saveSettings"]>;
   dispose(): void;
@@ -45,6 +49,10 @@ export function createBridgeStub(files: Record<string, string> = {}): BridgeStub
     openExternal: vi.fn<PlatformBridge["openExternal"]>().mockResolvedValue(undefined),
     setTitle: vi.fn(base.setTitle),
     onCloseRequested: vi.fn(base.onCloseRequested),
+    checkForUpdate: vi.fn(base.checkForUpdate),
+    downloadUpdate: vi.fn(base.downloadUpdate),
+    installUpdate: vi.fn(base.installUpdate),
+    relaunch: vi.fn(base.relaunch),
     loadSettings: vi.fn(base.loadSettings),
     saveSettings: vi.fn(base.saveSettings),
   };

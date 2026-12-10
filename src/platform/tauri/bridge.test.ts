@@ -1,3 +1,4 @@
+import type { DownloadEvent } from "@tauri-apps/plugin-updater";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getBridge, selectBridge, setBridge } from "../runtime";
 import { createTauriBridge, isTauriRuntime } from "./bridge";
@@ -27,6 +28,10 @@ const native = vi.hoisted(() => {
     setTitle: vi.fn(async (_title: string) => undefined),
     open: vi.fn<() => Promise<string | string[] | null>>(),
     openUrl: vi.fn(async (_url: string) => undefined),
+    check: vi.fn<(options?: { timeout?: number }) => Promise<unknown>>(),
+    getBundleType: vi.fn(async (): Promise<string> => "nsis"),
+    getVersion: vi.fn<() => Promise<string>>(),
+    relaunch: vi.fn(async () => undefined),
   };
 });
 
@@ -39,6 +44,13 @@ vi.mock("@tauri-apps/api/window", () => ({
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: native.open }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: native.openUrl }));
 vi.mock("@tauri-apps/plugin-store", () => ({ load: native.load }));
+vi.mock("@tauri-apps/api/app", () => ({
+  BundleType: { Nsis: "nsis" },
+  getBundleType: native.getBundleType,
+  getVersion: native.getVersion,
+}));
+vi.mock("@tauri-apps/plugin-updater", () => ({ check: native.check }));
+vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: native.relaunch }));
 
 const PATH = "/notes/读我.md";
 const REVISION = "a".repeat(64);
@@ -205,5 +217,113 @@ describe("Tauri 桥接", () => {
     expect(native.load).toHaveBeenCalledExactlyOnceWith("settings.json", { autoSave: false });
     expect(native.store.set).toHaveBeenCalledWith("settings", settings);
     expect(native.store.save).toHaveBeenCalledOnce();
+  });
+
+  describe("更新", () => {
+    /** 插件返回的更新对象：桥接层只用到这里的几个字段与方法 */
+    function fakeUpdate(version: string) {
+      return {
+        rid: 1,
+        currentVersion: "0.2.0",
+        version,
+        date: "2026-12-10T00:00:00Z",
+        body: "## 更新内容",
+        rawJson: {},
+        close: vi.fn(async () => undefined),
+        download: vi.fn<(onEvent?: (event: DownloadEvent) => void, options?: unknown) => Promise<void>>(),
+        install: vi.fn(async () => undefined),
+      };
+    }
+
+    it("有新版本时返回版本信息与发布说明", async () => {
+      const bridge = await createTauriBridge();
+      native.check.mockResolvedValueOnce(fakeUpdate("0.3.0"));
+
+      await expect(bridge.checkForUpdate()).resolves.toEqual({
+        kind: "available",
+        currentVersion: "0.2.0",
+        update: { version: "0.3.0", notes: "## 更新内容", date: "2026-12-10T00:00:00Z" },
+      });
+      expect(native.check).toHaveBeenCalledWith({ timeout: 15_000 });
+    });
+
+    it("已是最新时返回当前版本，并释放上一次的更新", async () => {
+      const bridge = await createTauriBridge();
+      const update = fakeUpdate("0.3.0");
+      native.check.mockResolvedValueOnce(update).mockResolvedValueOnce(null);
+      native.getVersion.mockResolvedValueOnce("0.3.0");
+      await bridge.checkForUpdate();
+
+      await expect(bridge.checkForUpdate()).resolves.toEqual({
+        kind: "up-to-date",
+        currentVersion: "0.3.0",
+      });
+      expect(update.close).toHaveBeenCalledOnce();
+    });
+
+    it("读取当前版本失败时仍然报告已是最新", async () => {
+      const bridge = await createTauriBridge();
+      native.check.mockResolvedValueOnce(null);
+      native.getVersion.mockRejectedValueOnce(new Error("not allowed"));
+
+      await expect(bridge.checkForUpdate()).resolves.toEqual({
+        kind: "up-to-date",
+        currentVersion: null,
+      });
+    });
+
+    it("下载时汇报进度，之后可以安装并重启", async () => {
+      const bridge = await createTauriBridge();
+      const update = fakeUpdate("0.3.0");
+      native.check.mockResolvedValueOnce(update);
+      await bridge.checkForUpdate();
+      const onProgress = vi.fn();
+      update.download.mockImplementationOnce(async (onEvent) => {
+        onEvent?.({ event: "Started", data: { contentLength: 100 } });
+        onEvent?.({ event: "Progress", data: { chunkLength: 30 } });
+        onEvent?.({ event: "Progress", data: { chunkLength: 70 } });
+        onEvent?.({ event: "Finished" });
+      });
+
+      await bridge.downloadUpdate(onProgress);
+      await bridge.installUpdate();
+      await bridge.relaunch();
+
+      expect(onProgress.mock.calls).toEqual([
+        [{ downloaded: 0, total: 100 }],
+        [{ downloaded: 30, total: 100 }],
+        [{ downloaded: 100, total: 100 }],
+      ]);
+      expect(update.download).toHaveBeenCalledWith(expect.any(Function), { timeout: 600_000 });
+      expect(update.install).toHaveBeenCalledOnce();
+      expect(native.relaunch).toHaveBeenCalledOnce();
+    });
+
+    it("服务器没有给出总长度时，进度只有已下载的字节数", async () => {
+      const bridge = await createTauriBridge();
+      const update = fakeUpdate("0.3.0");
+      native.check.mockResolvedValueOnce(update);
+      await bridge.checkForUpdate();
+      const onProgress = vi.fn();
+      update.download.mockImplementationOnce(async (onEvent) => {
+        onEvent?.({ event: "Started", data: {} });
+        onEvent?.({ event: "Progress", data: { chunkLength: 30 } });
+      });
+
+      await bridge.downloadUpdate(onProgress);
+
+      expect(onProgress.mock.calls).toEqual([[{ downloaded: 0, total: null }], [{ downloaded: 30, total: null }]]);
+    });
+
+    it("还没检查或还没下载时，下载与安装给出明确的原因", async () => {
+      const bridge = await createTauriBridge();
+      await expect(bridge.downloadUpdate(vi.fn())).rejects.toThrow("没有可下载的更新");
+
+      native.check.mockResolvedValueOnce(null);
+      native.getVersion.mockResolvedValueOnce("0.2.0");
+      await bridge.checkForUpdate();
+
+      await expect(bridge.installUpdate()).rejects.toThrow("更新尚未下载完成");
+    });
   });
 });

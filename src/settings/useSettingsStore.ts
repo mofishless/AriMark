@@ -22,6 +22,10 @@ export interface SettingsState extends Settings {
   forgetRecentFile(path: string): void;
   setLastDocumentPath(path: string | null): void;
   setWorkspaceRoot(root: string | null): void;
+  /** 启动时是否在后台检查并下载更新 */
+  setAutoCheckUpdates(enabled: boolean): void;
+  /** 立即写入待保存的设置；应用即将退出、等不到延迟写入时使用 */
+  flush(): Promise<void>;
   /** 仅供测试：恢复默认值并取消待写入的任务 */
   reset(): void;
 }
@@ -44,6 +48,9 @@ export function mergeStoredSettings(
       ? current.lastDocumentPath
       : stored.lastDocumentPath,
     workspaceRoot: touched.has("workspaceRoot") ? current.workspaceRoot : stored.workspaceRoot,
+    autoCheckUpdates: touched.has("autoCheckUpdates")
+      ? current.autoCheckUpdates
+      : stored.autoCheckUpdates,
   };
 }
 
@@ -54,9 +61,15 @@ export function createSettingsStore() {
 
   const useSettings = create<SettingsState>()((set, get) => {
     const persist = async (): Promise<void> => {
-      const { theme, recentFiles, lastDocumentPath, workspaceRoot } = get();
+      const { theme, recentFiles, lastDocumentPath, workspaceRoot, autoCheckUpdates } = get();
       try {
-        await getBridge().saveSettings({ theme, recentFiles, lastDocumentPath, workspaceRoot });
+        await getBridge().saveSettings({
+          theme,
+          recentFiles,
+          lastDocumentPath,
+          workspaceRoot,
+          autoCheckUpdates,
+        });
       } catch (error) {
         // 设置写不进去不影响当前使用，留痕即可
         reportError("保存设置失败", error);
@@ -117,6 +130,16 @@ export function createSettingsStore() {
       setWorkspaceRoot: (workspaceRoot) => {
         if (get().workspaceRoot !== workspaceRoot) {
           update("workspaceRoot", { workspaceRoot });
+        }
+      },
+
+      setAutoCheckUpdates: (autoCheckUpdates) => update("autoCheckUpdates", { autoCheckUpdates }),
+
+      flush: async () => {
+        if (persistTimer !== null) {
+          clearTimeout(persistTimer);
+          persistTimer = null;
+          await persist();
         }
       },
 
