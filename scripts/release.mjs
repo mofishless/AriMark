@@ -12,7 +12,7 @@
  * - TAURI_SIGNING_PRIVATE_KEY_PASSWORD：私钥密码，没有则不设
  * - GH_TOKEN / GITHUB_TOKEN：访问 GitHub 的令牌；不设时使用 Git 凭据管理器中 github.com 的凭据
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -28,14 +28,22 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 class ReleaseError extends Error {}
 
 function run(command, args) {
-  const result = spawnSync(command, args, {
-    cwd: repoRoot,
-    stdio: "inherit",
-    shell: process.platform === "win32",
+  // 构建可能耗时数分钟。等待子进程时要让 Node 继续处理 GitHub 连接的关闭事件。
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: repoRoot,
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    });
+    child.once("error", reject);
+    child.once("close", (code, signal) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new ReleaseError(`${command} ${args.join(" ")} 失败（${signal ?? `退出码 ${code}`}）`));
+      }
+    });
   });
-  if (result.status !== 0) {
-    throw new ReleaseError(`${command} ${args.join(" ")} 失败（退出码 ${result.status}）`);
-  }
 }
 
 function capture(command, args) {
@@ -208,11 +216,11 @@ async function main() {
   }
 
   // 先显式安装依赖，避免 pnpm 在运行脚本前自行安装
-  run("pnpm", ["install", "--frozen-lockfile"]);
+  await run("pnpm", ["install", "--frozen-lockfile"]);
   // 清掉旧产物：没有它们，签名与安装包对不上时就无法蒙混过关
   rmSync(installerPath, { force: true });
   rmSync(signaturePath, { force: true });
-  run("pnpm", [
+  await run("pnpm", [
     "tauri", "build", "--ci", "--bundles", "nsis", "--config", "scripts/tauri.release.json",
     "--", "--locked",
   ]);
