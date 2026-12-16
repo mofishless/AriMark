@@ -1,11 +1,9 @@
 //! 有限重试逻辑的测试。
 
 use std::io;
-use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use super::*;
-use crate::retry::{retry, retry_on_sharing_violation};
+use crate::retry::retry;
 
 /// 恒为 true / 恒为 false 的判定函数
 fn always(_: &io::Error) -> bool {
@@ -87,6 +85,11 @@ fn zero_limit_means_a_single_attempt() {
 fn sharing_violations_are_retried_before_giving_up() {
     use std::fs::OpenOptions;
     use std::os::windows::fs::OpenOptionsExt;
+    use std::sync::mpsc;
+    use std::time::Instant;
+
+    use super::{scratch_dir, write};
+    use crate::retry::retry_on_sharing_violation;
 
     // 以完全独占的方式持有文件：其他句柄连读都打不开（Win32 错误码 32）
     let dir = scratch_dir();
