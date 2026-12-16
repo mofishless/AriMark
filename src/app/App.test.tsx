@@ -422,7 +422,36 @@ describe("启动时恢复会话", () => {
   });
 });
 
-describe("大纲面板开关", () => {
+describe("侧栏宽度和大纲开关", () => {
+  it.each([
+    { name: "工作区文件", direction: 1, initial: 240 },
+    { name: "大纲", direction: -1, initial: 232 },
+  ])("拖动$name分界线，达到内置下限后停止，双击恢复默认宽度", async ({ name, direction, initial }) => {
+    await openDemoDocument();
+    const handle = screen.getByRole("separator", { name: "调整" + name + "宽度" });
+    handle.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(handle, { pointerId: 2, button: 0, clientX: 600 });
+    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 600 + direction * 50 });
+    expect(handle).toHaveAttribute("aria-valuenow", String(initial + 50));
+    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 600 - direction * 200 });
+    expect(handle).toHaveAttribute("aria-valuenow", "180");
+    fireEvent.lostPointerCapture(handle, { pointerId: 2 });
+    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 600 });
+    expect(handle).toHaveAttribute("aria-valuenow", "180");
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", String(initial));
+  });
+
+  it("键盘调宽后重新打开大纲仍然生效", async () => {
+    await openDemoDocument();
+    const handle = screen.getByRole("separator", { name: "调整大纲宽度" });
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    const toggle = screen.getByRole("button", { name: "大纲" });
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("navigation", { name: "大纲" })).toHaveStyle({ width: "242px" });
+  });
+
   it("点击大纲按钮可以隐藏与显示大纲", async () => {
     await openDemoDocument();
     fireEvent.click(screen.getByRole("button", { name: "大纲" }));

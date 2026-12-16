@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { ResizablePanel } from "../shared/ResizablePanel";
 import type { HeadingRef } from "../viewer/scanHeadings";
 
 export interface OutlinePanelProps {
@@ -11,7 +12,7 @@ export interface OutlinePanelProps {
 /** 大纲面板：列出标题层级，点击跳转到对应位置。 */
 export function OutlinePanel({ headings, activeIndex, onSelect }: OutlinePanelProps): JSX.Element {
   return (
-    <nav className="outline" aria-label="大纲">
+    <ResizablePanel panel="outline" label="大纲">
       <div className="outline-title">大纲</div>
       {headings.length === 0 ? (
         <p className="outline-empty">这篇文档没有标题</p>
@@ -36,6 +37,6 @@ export function OutlinePanel({ headings, activeIndex, onSelect }: OutlinePanelPr
           })}
         </ul>
       )}
-    </nav>
+    </ResizablePanel>
   );
 }

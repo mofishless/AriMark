@@ -18,6 +18,7 @@ export interface SettingsState extends Settings {
   loaded: boolean;
   hydrate(): Promise<void>;
   setTheme(theme: ThemeMode): void;
+  setPanelWidth(key: "sidebarWidth" | "outlineWidth", width: number): void;
   rememberDocument(path: string, name: string): void;
   forgetRecentFile(path: string): void;
   setLastDocumentPath(path: string | null): void;
@@ -43,6 +44,8 @@ export function mergeStoredSettings(
 ): Settings {
   return {
     theme: touched.has("theme") ? current.theme : stored.theme,
+    sidebarWidth: touched.has("sidebarWidth") ? current.sidebarWidth : stored.sidebarWidth,
+    outlineWidth: touched.has("outlineWidth") ? current.outlineWidth : stored.outlineWidth,
     recentFiles: touched.has("recentFiles") ? current.recentFiles : stored.recentFiles,
     lastDocumentPath: touched.has("lastDocumentPath")
       ? current.lastDocumentPath
@@ -61,10 +64,12 @@ export function createSettingsStore() {
 
   const useSettings = create<SettingsState>()((set, get) => {
     const persist = async (): Promise<void> => {
-      const { theme, recentFiles, lastDocumentPath, workspaceRoot, autoCheckUpdates } = get();
+      const { theme, sidebarWidth, outlineWidth, recentFiles, lastDocumentPath, workspaceRoot, autoCheckUpdates } = get();
       try {
         await getBridge().saveSettings({
           theme,
+          sidebarWidth,
+          outlineWidth,
           recentFiles,
           lastDocumentPath,
           workspaceRoot,
@@ -107,6 +112,7 @@ export function createSettingsStore() {
       },
 
       setTheme: (theme) => update("theme", { theme }),
+      setPanelWidth: (key, width) => update(key, { [key]: width }),
 
       rememberDocument: (path, name) => {
         const file: RecentFile = { path, name, openedAt: Date.now() };

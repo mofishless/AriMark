@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { ResizablePanel } from "../shared/ResizablePanel";
 import type { FileEntry } from "../platform/bridge";
 import { baseName } from "../shared/paths";
 import { FileTree } from "../workspace/FileTree";
@@ -21,7 +22,7 @@ export function WorkspaceSidebar({
   onSelect,
 }: WorkspaceSidebarProps): JSX.Element {
   return (
-    <aside className="sidebar" aria-label="工作区文件">
+    <ResizablePanel panel="sidebar" label="工作区文件">
       <div className="sidebar-title">{baseName(root)}</div>
       <SidebarTree
         root={root}
@@ -30,7 +31,7 @@ export function WorkspaceSidebar({
         currentPath={currentPath}
         onSelect={onSelect}
       />
-    </aside>
+    </ResizablePanel>
   );
 }
 

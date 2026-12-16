@@ -1,6 +1,6 @@
 import { useState, type JSX } from "react";
 import type { FileEntry } from "../platform/bridge";
-import { FileIcon, FolderIcon } from "../shared/icons";
+import { FileIcon, FolderIcon, FolderOpenIcon } from "../shared/icons";
 import { isSamePath } from "../shared/paths";
 
 export interface FileTreeProps {
@@ -63,7 +63,7 @@ function FileTreeItem({
   onToggle,
   onSelect,
 }: FileTreeItemProps): JSX.Element {
-  const indent = { paddingLeft: 8 + depth * 16 };
+  const indent = { paddingLeft: `min(${8 + depth * 16}px, 35%)` };
 
   if (entry.kind === "file") {
     const isCurrent = currentPath !== null && isSamePath(currentPath, entry.path);
@@ -92,10 +92,11 @@ function FileTreeItem({
         type="button"
         className="tree-item"
         style={indent}
+        title={entry.name}
         aria-expanded={!isCollapsed}
         onClick={() => onToggle(entry.path)}
       >
-        <FolderIcon />
+        {isCollapsed ? <FolderIcon /> : <FolderOpenIcon />}
         <span className="tree-item-label">{entry.name}</span>
       </button>
       {!isCollapsed && children.length > 0 && (

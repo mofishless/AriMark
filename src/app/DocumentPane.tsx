@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type JSX } from "react";
+import type { ResolvedTheme } from "./useAppTheme";
 import { MarkdownEditor, type MarkdownEditorHandle } from "../editor/MarkdownEditor";
 import type { ViewMode } from "../document/useDocumentStore";
 import {
@@ -14,6 +15,7 @@ import { MarkdownViewer } from "../viewer/MarkdownViewer";
 export type ScrollAnchor = { kind: "top" } | { kind: "heading"; heading: HeadingRef };
 
 export interface DocumentPaneProps {
+  theme: ResolvedTheme;
   text: string;
   documentPath: string;
   mode: ViewMode;
@@ -32,6 +34,7 @@ const ACTIVE_HEADING_OFFSET = 24;
 
 /** 文档主体：在视图模式与编辑模式之间切换，并负责滚动定位与大纲高亮。 */
 export function DocumentPane({
+  theme,
   text,
   documentPath,
   mode,
@@ -126,7 +129,7 @@ export function DocumentPane({
 
   return (
     <div className="pane-scroll" ref={scrollRef} onScroll={handleScroll} data-testid="viewer-scroll">
-      <MarkdownViewer markdown={text} documentPath={documentPath} onOpenDocument={onOpenDocument} />
+      <MarkdownViewer theme={theme} markdown={text} documentPath={documentPath} onOpenDocument={onOpenDocument} />
     </div>
   );
 }

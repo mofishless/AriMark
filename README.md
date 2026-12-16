@@ -1,6 +1,6 @@
 # AriMark
 
-AriMark 是一款面向 Windows 与 macOS 的本地 Markdown 阅读器与轻量编辑器，当前版本为 **0.2.0**。
+AriMark 是一款面向 Windows 与 macOS 的本地 Markdown 阅读器与轻量编辑器，当前版本为 **0.2.1**。
 
 以阅读为主，按需编辑：应用初始进入视图模式，需要修改时再切换到源码编辑器，切回视图即可预览尚未保存的内容。无需账号，未接入云同步，适合阅读和维护本地笔记、项目文档。
 
@@ -43,9 +43,11 @@ pnpm dev
 | 打开本地文档 | 系统文件选择框、工作区文件树、拖放；支持 `.md` / `.markdown`，扩展名不区分大小写 |
 | 工作区 | 递归展示 Markdown 文件及包含它们的目录，文件变更后防抖刷新 |
 | Markdown 阅读 | 表格、删除线、只读任务列表、脚注、定义列表和自动链接。原始 HTML 以文本显示 |
-| 代码高亮 | 使用 highlight.js 的 common 语言子集；未指定或不支持的语言按转义后的纯文本显示，不自动猜测语言 |
+| 代码高亮 | 使用 highlight.js 的 common 语言子集，未识别的代码按纯文本显示 |
+| 流程图预览 | 在视图模式下渲染 `mermaid` 代码块，也能识别未标注语言且以 `flowchart TD`、`graph LR` 等方向声明开头的流程图。渲染失败时保留源码 |
 | 图片与链接 | Markdown 图片语法支持授权范围内的本地相对路径图片和 HTTPS 图片；相对 Markdown 链接在应用内打开，页内锚点可跳转 |
 | 标题大纲 | 视图与编辑模式均可使用，点击标题定位到对应位置 |
+| 侧栏宽度 | 拖动文件树或大纲与正文之间的分界线调整宽度，最小宽度为 180 像素。左右侧栏分别记住宽度，双击分界线恢复默认宽度 |
 | 源码编辑 | CodeMirror 6 提供语法高亮、撤销/重做和当前文档内搜索；切回视图可预览当前草稿，无需先保存 |
 | 保存保护 | 标记未保存修改；切换文档或关闭窗口前提供「保存 / 不保存 / 取消」；保存时保留 LF / CRLF 风格与 UTF-8 BOM |
 | 外部修改处理 | 无本地草稿时自动重载；有草稿时提示选择「重新加载」或「保留我的修改」；文件被移动或删除时提示 |
@@ -71,7 +73,7 @@ pnpm dev
 | 桌面外壳 | Tauri 2、Rust（2024 edition）；Windows 使用 WebView2，macOS 使用 WKWebView |
 | 前端 | React 19、TypeScript 6、Vite 8 |
 | 编辑器 | CodeMirror 6 |
-| Markdown 渲染 | markdown-it、任务列表 / 脚注 / 定义列表插件、DOMPurify、highlight.js |
+| Markdown 渲染 | markdown-it、任务列表 / 脚注 / 定义列表插件、DOMPurify、highlight.js、Mermaid |
 | 状态与边界校验 | Zustand 5、Zod 4 |
 | 原生能力 | 自定义 Rust 文件 IO 命令、notify 文件监听，以及 dialog、store、opener、window-state 插件 |
 | 测试 | Vitest、Testing Library、jsdom、Playwright、Rust 内置测试与 tempfile |
@@ -180,7 +182,7 @@ pnpm tauri build --no-bundle
 
 签名私钥不在仓库里，生成于 `~/.tauri/arimark-updater.key`。**私钥丢失后，已安装的应用将无法再接受任何新版本**，请另行备份。
 
-Windows x64 的 NSIS 安装版支持应用内更新。`latest.json` 取自最新发布的 Release，请按版本顺序发布。使用 0.1.1 或更早版本的用户需要手动安装一次 0.2.0，之后可以在应用内更新。
+Windows x64 的 NSIS 安装版支持应用内更新。`latest.json` 取自最新发布的 Release，请按版本顺序发布。0.2.1 更换了更新签名密钥。使用 0.2.0 或更早版本的用户需要[手动安装一次 0.2.1](https://github.com/mofishless/AriMark/releases/tag/v0.2.1)，之后可以在应用内更新。
 
 ### macOS
 
@@ -204,7 +206,7 @@ APPLE_SIGNING_IDENTITY=- pnpm tauri build --bundles dmg
 - **文本格式**：保留 LF / CRLF 风格和 BOM，但混合换行会统一为检测到的风格，单独的 CR 会归一化，不保证原始文件逐字节不变。
 - **单文档工作流**：不支持多标签页；一次拖入多个路径时，仅处理第一个路径。
 - **没有自动保存或草稿持久化**：会话恢复记录的是路径，不是未保存内容；异常退出后不提供草稿恢复。文件被删除后，可在继续编辑产生修改后保存以重新创建，前提是原父目录仍存在且可写。
-- **本期未提供**：所见即所得编辑、分屏与同步滚动、公式、Mermaid、新建 / 重命名 / 删除文件、另存为、PDF / HTML 导出、工作区全文搜索及 macOS 系统文件关联。
+- **本期未提供**：所见即所得编辑、分屏与同步滚动、公式、新建 / 重命名 / 删除文件、另存为、PDF / HTML 导出、工作区全文搜索及 macOS 系统文件关联。
 - **验证范围有限**：浏览器替身测试不覆盖原生对话框、真实资源协议、系统文件监听或安装包；macOS 兼容性必须按上述方式另行验证。
 - **应用内更新的范围**：目前只有 Windows x64，且需要能访问 GitHub；检查或下载失败时不会打扰使用，手动检查会显示原因。macOS 的应用内更新尚未提供。
 

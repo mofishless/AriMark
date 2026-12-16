@@ -6,7 +6,7 @@ import {
   EyeIcon,
   FileIcon,
   FolderOpenIcon,
-  ListIcon,
+  OutlineIcon,
   MonitorIcon,
   MoonIcon,
   PencilIcon,
@@ -74,14 +74,14 @@ export function Toolbar({
     <header className="toolbar">
       <div className="toolbar-group">
         <IconButton label="打开文件" shortcut={shortcutLabel(["O"])} onClick={onOpenFile}>
-          <FileIcon />
+          <FileIcon size={20} />
         </IconButton>
         <IconButton
           label="打开文件夹"
           shortcut={shortcutLabel(["Shift", "O"])}
           onClick={onOpenFolder}
         >
-          <FolderOpenIcon />
+          <FolderOpenIcon size={20} />
         </IconButton>
       </div>
 
@@ -102,7 +102,7 @@ export function Toolbar({
             disabled={noDocument}
             onSelect={onSelectMode}
           >
-            <EyeIcon />
+            <EyeIcon size={17} />
             视图
           </ModeButton>
           <ModeButton
@@ -112,7 +112,7 @@ export function Toolbar({
             disabled={noDocument}
             onSelect={onSelectMode}
           >
-            <PencilIcon />
+            <PencilIcon size={17} />
             编辑
           </ModeButton>
         </div>
@@ -125,16 +125,16 @@ export function Toolbar({
           disabled={!canSave || saving}
           onClick={onSave}
         >
-          <SaveIcon />
+          <SaveIcon size={20} />
         </IconButton>
         <IconButton label="大纲" active={outlineVisible} onClick={onToggleOutline}>
-          <ListIcon />
+          <OutlineIcon size={20} />
         </IconButton>
         <IconButton label={themeLabel} onClick={onCycleTheme}>
-          <ThemeIcon />
+          <ThemeIcon size={20} />
         </IconButton>
         <IconButton label={updateLabel} onClick={onCheckUpdates}>
-          <UpdateIcon />
+          <UpdateIcon size={20} />
           {updateAvailable && <span className="update-badge" aria-hidden="true" />}
         </IconButton>
       </div>

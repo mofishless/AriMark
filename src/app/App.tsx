@@ -56,7 +56,7 @@ export function App(): JSX.Element {
   const updateStatus = useUpdateStore((state) => state.status);
   const updateVersion = useUpdateStore((state) => state.update?.version ?? null);
 
-  useAppTheme(themeMode);
+  const theme = useAppTheme(themeMode);
   useSessionRestore(bridge);
   useStartupUpdateCheck();
   useCloseGuard(bridge);
@@ -129,6 +129,7 @@ export function App(): JSX.Element {
           {session.status === "loading" && <div className="pane-empty">正在打开…</div>}
           {isOpen && documentPath !== null && (
             <DocumentPane
+              theme={theme}
               text={text}
               documentPath={documentPath}
               mode={mode}

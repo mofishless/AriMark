@@ -13,12 +13,19 @@ export interface RecentFile {
 
 export const RECENT_FILES_LIMIT = 10;
 
+export const PANEL_MIN_WIDTH = 180;
+export const PANEL_MAX_WIDTH = 520;
+const panelWidth = z.number().int().min(PANEL_MIN_WIDTH).max(PANEL_MAX_WIDTH);
+const defaultWidths = { sidebarWidth: 240, outlineWidth: 232 };
+
 /**
  * 持久化设置的校验规则。
  * 每个字段单独兜底：存储里的某一项损坏时，其余设置仍然可用。
  */
 export const settingsSchema = z.object({
   theme: z.enum(themeModes).catch("system"),
+  sidebarWidth: panelWidth.catch(defaultWidths.sidebarWidth),
+  outlineWidth: panelWidth.catch(defaultWidths.outlineWidth),
   recentFiles: z
     .array(
       z.object({
@@ -37,6 +44,7 @@ export type Settings = z.infer<typeof settingsSchema>;
 
 export const defaultSettings: Settings = {
   theme: "system",
+  ...defaultWidths,
   recentFiles: [],
   lastDocumentPath: null,
   workspaceRoot: null,

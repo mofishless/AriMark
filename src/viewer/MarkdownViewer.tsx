@@ -1,10 +1,13 @@
-import { useMemo, useRef, type JSX, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, type JSX, type MouseEvent } from "react";
 import { useBridge } from "../platform/bridgeContext";
 import { reportError } from "../shared/report";
 import { scrollHeadingIntoView } from "./outline";
+import type { ResolvedTheme } from "../app/useAppTheme";
+import { previewDiagrams } from "./render/previewDiagrams";
 import { renderMarkdown } from "./render/renderMarkdown";
 
 export interface MarkdownViewerProps {
+  theme?: ResolvedTheme;
   markdown: string;
   documentPath: string;
   /** 点击了指向其他 Markdown 文件的链接 */
@@ -13,6 +16,7 @@ export interface MarkdownViewerProps {
 
 /** 视图模式：把 Markdown 渲染出来阅读。 */
 export function MarkdownViewer({
+  theme = "light",
   markdown,
   documentPath,
   onOpenDocument,
@@ -21,13 +25,18 @@ export function MarkdownViewer({
   const bridge = useBridge();
 
   const html = useMemo(
-    () =>
-      renderMarkdown(markdown, {
+    () => ({
+      __html: renderMarkdown(markdown, {
         documentPath,
         toAssetUrl: (path) => bridge.toAssetUrl(path),
       }),
+    }),
     [markdown, documentPath, bridge],
   );
+
+  useEffect(() => {
+    if (rootRef.current) return previewDiagrams(rootRef.current, theme);
+  }, [html, theme]);
 
   const handleClick = (event: MouseEvent<HTMLElement>): void => {
     const anchor = findAnchor(event);
@@ -67,7 +76,7 @@ export function MarkdownViewer({
       className="markdown-body"
       onClick={handleClick}
       onAuxClick={blockAuxClick}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={html}
     />
   );
 }

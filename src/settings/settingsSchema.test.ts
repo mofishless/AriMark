@@ -7,6 +7,8 @@ import { defaultSettings, parseSettings, upsertRecentFile } from "./settingsSche
 describe("parseSettings", () => {
   it("解析合法的设置", () => {
     const raw = {
+      sidebarWidth: defaultSettings.sidebarWidth,
+      outlineWidth: 350,
       theme: "dark",
       recentFiles: [{ path: "/a.md", name: "a.md", openedAt: 5 }],
       lastDocumentPath: "/a.md",
@@ -21,6 +23,10 @@ describe("parseSettings", () => {
     expect(parseSettings("garbage")).toEqual(defaultSettings);
   });
 
+  it("侧栏宽度超出允许范围时回退到默认值", () => {
+    expect(parseSettings({ sidebarWidth: 179, outlineWidth: 999 })).toEqual(defaultSettings);
+  });
+
   it("单个字段损坏时只有该字段回落", () => {
     const parsed = parseSettings({
       theme: "neon",
@@ -30,6 +36,8 @@ describe("parseSettings", () => {
       autoCheckUpdates: "nope",
     });
     expect(parsed).toEqual({
+      sidebarWidth: defaultSettings.sidebarWidth,
+      outlineWidth: defaultSettings.outlineWidth,
       theme: "system",
       recentFiles: [],
       lastDocumentPath: "/keep.md",
@@ -130,6 +138,8 @@ describe("createSettingsStore", () => {
     const current: typeof defaultSettings = { ...defaultSettings, theme: "light", lastDocumentPath: "/a.md" };
     const merged = mergeStoredSettings(stored, current, new Set(["theme", "lastDocumentPath"]));
     expect(merged).toEqual({
+      sidebarWidth: defaultSettings.sidebarWidth,
+      outlineWidth: defaultSettings.outlineWidth,
       theme: "light",
       workspaceRoot: "/notes",
       lastDocumentPath: "/a.md",
@@ -155,10 +165,14 @@ describe("createSettingsStore", () => {
 
   it("设置变化后延迟写入存储", async () => {
     store.getState().setTheme("dark");
+    store.getState().setPanelWidth("sidebarWidth", 340);
+    store.getState().setPanelWidth("outlineWidth", 280);
     expect(bridge.saveSettings).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(300);
     expect(bridge.saveSettings).toHaveBeenCalledWith({
+      sidebarWidth: 340,
+      outlineWidth: 280,
       theme: "dark",
       recentFiles: [],
       lastDocumentPath: null,

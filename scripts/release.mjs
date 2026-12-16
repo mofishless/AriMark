@@ -220,8 +220,9 @@ async function main() {
   // 清掉旧产物：没有它们，签名与安装包对不上时就无法蒙混过关
   rmSync(installerPath, { force: true });
   rmSync(signaturePath, { force: true });
-  await run("pnpm", [
-    "tauri", "build", "--ci", "--bundles", "nsis", "--config", "scripts/tauri.release.json",
+  // 直接执行本地 CLI，避免 pnpm 消耗传给 Cargo 的参数分隔符。
+  await run("node", [
+    "node_modules/@tauri-apps/cli/tauri.js", "build", "--ci", "--bundles", "nsis", "--config", "scripts/tauri.release.json",
     "--", "--locked",
   ]);
   if (!existsSync(signaturePath)) {

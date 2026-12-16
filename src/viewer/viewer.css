@@ -137,6 +137,18 @@
   border-radius: 4px;
 }
 
+.markdown-body .diagram {
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.markdown-body .diagram img {
+  display: block;
+  margin: auto;
+}
+
 .markdown-body img.image-unresolvable {
   display: inline-block;
   min-width: 3em;

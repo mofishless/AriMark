@@ -70,7 +70,7 @@ jobs:
           APPLE_SIGNING_IDENTITY: '-'
           BUNDLE: ${{ matrix.bundle }}
           TARGET: ${{ matrix.target }}
-        run: pnpm tauri build --ci --target "$TARGET" --bundles "$BUNDLE" -- --locked
+        run: node node_modules/@tauri-apps/cli/tauri.js build --ci --target "$TARGET" --bundles "$BUNDLE" -- --locked
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}

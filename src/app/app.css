@@ -23,7 +23,23 @@
 .toolbar-group {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+}
+
+.toolbar .icon-button {
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  transition: background-color 120ms, color 120ms;
+}
+
+.toolbar .icon-button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.toolbar .icon-button:active:not(:disabled) {
+  background: var(--bg-active);
 }
 
 .toolbar-spacer {
@@ -140,8 +156,8 @@
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg-raised);
+  border-radius: 9px;
+  background: var(--bg-hover);
 }
 
 .segmented-button {
@@ -151,7 +167,7 @@
   height: 26px;
   padding: 0 12px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--fg-muted);
 }
@@ -161,8 +177,13 @@
 }
 
 .segmented-button.is-selected {
-  background: var(--bg-active);
+  background: var(--bg-raised);
   color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.segmented-button.is-selected:not(:disabled) svg {
+  color: var(--accent);
 }
 
 .segmented-button:disabled {
@@ -176,24 +197,56 @@
   min-height: 0;
 }
 
-.sidebar {
+.sidebar,
+.outline {
   flex: none;
-  width: 240px;
-  overflow: auto;
-  padding: 8px 6px 24px;
+  position: relative;
   background: var(--bg-surface);
-  border-right: 1px solid var(--border);
   user-select: none;
 }
 
-.outline {
-  flex: none;
-  width: 232px;
+.panel-content {
+  height: 100%;
   overflow: auto;
+}
+
+.sidebar .panel-content {
+  padding: 8px 6px 24px;
+}
+
+.outline .panel-content {
   padding: 12px 10px 24px;
-  background: var(--bg-surface);
-  border-left: 1px solid var(--border);
-  user-select: none;
+}
+
+/* 命中区跨过两侧边界，不占用布局宽度。 */
+.panel-divider {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  width: 9px;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.sidebar .panel-divider {
+  right: -4px;
+}
+
+.outline .panel-divider {
+  left: -4px;
+}
+
+.panel-divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  background: var(--border);
+}
+
+.panel-divider:is(:hover, :active, :focus-visible)::before {
+  inset-inline: 3px;
+  background: var(--accent);
 }
 
 .pane {
@@ -235,7 +288,10 @@
 /* ---------- 侧栏：文件树 ---------- */
 
 .sidebar-title {
-  margin: 6px 8px 4px;
+  margin: 6px 8px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   font-weight: 600;
   color: var(--fg-faint);
@@ -243,7 +299,11 @@
   letter-spacing: 0.04em;
 }
 
-.tree {
+.tree,
+.tree-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 13px;
 }
 
@@ -277,10 +337,8 @@
   text-overflow: ellipsis;
 }
 
-.tree-children {
-  margin-left: 10px;
-  padding-left: 6px;
-  border-left: 1px solid var(--border);
+.tree-item svg {
+  flex: none;
 }
 
 .sidebar-message {

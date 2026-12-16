@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AriMark",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "com.ldli5.arimark",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -48,7 +48,7 @@
       "endpoints": [
         "https://github.com/mofishless/AriMark/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY2OTJBMTc3NzY2OEVGOUUKUldTZTcyaDJkNkdTOWtMUllSbThmTVFveE02cERablcyVHd5L0d3akJwRUV1QVEvK2M3OFZRSUoK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA5RDkyNjUxQUNGQ0UyNDgKUldSSTR2eXNVU2JaQ1hGNUdLcml0a2ZnMWJlckNYb3piWHZNd0V3RlVPemE1SVc2SFlsZmtBMm4K",
       "requireSignedVersion": true
     }
   }
